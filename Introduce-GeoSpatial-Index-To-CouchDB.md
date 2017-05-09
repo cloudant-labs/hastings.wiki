@@ -1,4 +1,9 @@
 
+> *NOTE* These instructions may be a bit out of date with
+> regards to some of the file formats. Most likely the rebar.config
+> changes will need updated. If you run through these and find differences
+> on Apache CouchDB's master please create an issue on this
+> repository with any updates.
 
 Let us describe the experience of introducing GeoSpatial Index to CouchDB.
 
