@@ -181,9 +181,9 @@ main([]) ->
                    
 ```
 
-### Change on hastings to be compatiable with CouchDB
+### Change on hastings to be compatible with CouchDB
 
-a. replace `{user, cloudant_util:customer_name(Db)},` with supported function in CouchDB
+a. in `src/hastings_index_updater.erl` delete the line that says `{user, cloudant_util:customer_name(Db)},`.
 
 ## Troubleshooting
 
