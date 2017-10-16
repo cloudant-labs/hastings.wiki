@@ -18,12 +18,10 @@ b. Modify `rebar.config.script` in order to load `hastings` and `easton` depende
 
 ```
 DepDescs = [
-%% must be compiled first as it has a custom behavior
-{couch_epi,        "couch-epi",        "f6ad55d804ac741b59fe37dd092787113847661c"},
 ...
-{easton,           "easton",           "99a3609ea98feacc0d9956cc158b024dde62f479"},
+{easton,           "easton",           "bc03c71de798be1f0e4b3c74da0eaeb7a2938c78"},
 ...
-{hastings ,        "hastings",         "fb49c4263a4f2b7879975bf09a1ec286de79acaa"},
+{hastings ,        "hastings",         "1cca585bc63c3c246b674fca33a661b083e9f6f7"},
 ...
 ],
 
@@ -32,9 +30,6 @@ MakeDep = fun
         {AppName, ".*", {git, Url, Version}};
     ({AppName, {url, Url}, Version, Options}) ->
         {AppName, ".*", {git, Url, Version}, Options};
-    ({AppName, RepoName, Version}) when AppName == meck ->
-        MeckUrl = "https://git-wip-us.apache.org/repos/asf/couchdb-meck.git",
-        {AppName, ".*", {git, MeckUrl, Version}};
     ({AppName, RepoName, Version}) when AppName == hastings; AppName == easton ->
         Url = "git@github.com:cloudant-labs/" ++ RepoName ++ ".git",
         {AppName, ".*", {git, Url, Version}};
@@ -134,8 +129,34 @@ var Spatial = (function() {
   }
 })();
 ```
+b. add `sandbox.st_index = Spatial.index;` to `loop.js` under `share/server` directory
 
-b. add `"st_index_doc": Spatial.indexDoc` branch to `main.js`, `main-coffe.js` and `loop.js` under `share/server` directory
+```
+function create_sandbox() {
+  try {
+    // if possible, use evalcx (not always available)
+    var sandbox = evalcx('');
+    sandbox.emit = Views.emit;
+    sandbox.sum = Views.sum;
+    sandbox.log = log;
+    sandbox.toJSON = JSON.stringify;
+    sandbox.JSON = JSON;
+    sandbox.provides = Mime.provides;
+    sandbox.registerType = Mime.registerType;
+    sandbox.start = Render.start;
+    sandbox.send = Render.send;
+    sandbox.getRow = Render.getRow;
+    sandbox.isArray = isArray;
+    sandbox.st_index = Spatial.index;
+  } catch (e) {
+    var sandbox = {};
+  }
+  return sandbox;
+};
+```
+
+b. add `"st_index_doc": Spatial.indexDoc` branch to `loop.js` under `share/server` directory
+
 
 ```
 var Loop = function() {  
@@ -181,9 +202,46 @@ main([]) ->
                    
 ```
 
+
 ### Change on hastings to be compatible with CouchDB
 
 a. in `src/hastings_index_updater.erl` delete the line that says `{user, cloudant_util:customer_name(Db)},`.
+
+### Enable Geospatial search 
+
+Add the following entries to `default.ini` under `couchdb/rel/overlay/etc`
+
+```
+[hastings]
+enabled = true
+```
+
+## Enjoy GeoSpatial Index in CouchDB
+
+After making couchdb with enabled hastings, you can add documents with geo information to database and perform search.
+
+```
+jiangphs-mbp:geotest jiangph$ curl -u foo:bar -X GET 'http://localhost:15984/reltest1/_design/geodd/_geo/geoidx?bbox=-180,-90,180,90&limit=2' | python -m json.tool
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+100   301  100   301    0     0     97      0  0:00:03  0:00:03 --:--:--    97
+{
+    "bookmark": "g2wAAAABaANkAA9ub2RlMkAxMjcuMC4wLjFsAAAAAmIgAAAAYj____9qaAJtAAAAIDc5ZjE0YjY0YzU3NDYxNTg0YjE1MjEyM2UzOGE2NDQ5RkBUsmENOjDEag",
+    "rows": [
+        {
+            "geometry": {
+                "coordinates": [
+                    -71.13687953,
+                    42.34690635
+                ],
+                "type": "Point"
+            },
+            "id": "79f14b64c57461584b152123e38a6449",
+            "rev": "1-13051c832df60ec3e9869cdc801a2104"
+        }
+    ]
+}
+```
 
 ## Troubleshooting
 
@@ -217,29 +275,3 @@ Case 2: `unknown_command` error when triggering Geo indexing
 ```
 
 Solution: Need to reivew section `enable spatial.js for hastings` and decide whether all steps are taken.
-
-
-## Enjoy GeoSpatial Index in CouchDB
-
-```
-jiangphs-mbp:geotest jiangph$ curl -u foo:bar -X GET 'http://localhost:15984/reltest1/_design/geodd/_geo/geoidx?bbox=-180,-90,180,90&limit=2' | python -m json.tool
-  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
-                                 Dload  Upload   Total   Spent    Left  Speed
-100   301  100   301    0     0     97      0  0:00:03  0:00:03 --:--:--    97
-{
-    "bookmark": "g2wAAAABaANkAA9ub2RlMkAxMjcuMC4wLjFsAAAAAmIgAAAAYj____9qaAJtAAAAIDc5ZjE0YjY0YzU3NDYxNTg0YjE1MjEyM2UzOGE2NDQ5RkBUsmENOjDEag",
-    "rows": [
-        {
-            "geometry": {
-                "coordinates": [
-                    -71.13687953,
-                    42.34690635
-                ],
-                "type": "Point"
-            },
-            "id": "79f14b64c57461584b152123e38a6449",
-            "rev": "1-13051c832df60ec3e9869cdc801a2104"
-        }
-    ]
-}
-```
